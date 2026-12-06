@@ -12,32 +12,32 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "0.4.5",
-    "@astrojs/starlight": "^0.42.7",
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/starlight": "^0.43.1",
     "@astrojs/starlight-tailwind": "^5.0.0",
-    "@expressive-code/core": "^0.44.3",
-    "@expressive-code/plugin-collapsible-sections": "^0.44.3",
+    "@expressive-code/core": "^0.44.4",
+    "@expressive-code/plugin-collapsible-sections": "^0.44.4",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@hylo-lang/hylo-wasm": "^0.0.10",
-    "@lucide/astro": "^1.61.0",
-    "@shikijs/monaco": "^4.5.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.4.2",
+    "@lucide/astro": "^1.79.0",
+    "@shikijs/monaco": "^4.6.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
-    "dockview": "^8.6.1",
+    "dockview": "^8.9.1",
     "github-slugger": "^2.0.0",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "sharp": "^0.35.5",
-    "shiki": "^4.5.0",
-    "starlight-theme-rapide": "^0.6.0",
-    "tailwindcss": "^4.3.3",
+    "shiki": "^4.6.0",
+    "starlight-theme-rapide": "^0.7.0",
+    "tailwindcss": "^4.3.5",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "satteri": "0.10.5",
+    "satteri": "0.11.7",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.1"
   }
 }
