@@ -1,0 +1,138 @@
+---
+/**
+ * Hylo logos in Santa hats, skiing down behind the page in light mode, for the Christmas season:
+ * each zigzags down its own lane, turning at either side. Readers who ask for reduced motion see
+ * them standing still.
+ */
+import skierRight from '../assets/hylo-skier.svg';
+import skierLeft from '../assets/hylo-skier-left.svg';
+
+/**
+ * Each skier's lane (its left edge and width, in % of the window), size, time to reach the bottom,
+ * time for one turn there and back, and start delay.
+ */
+const skiers = [
+    { left: 2, lane: 22, width: 60, descent: 32, turn: 7, delay: -4 },
+    { left: 24, lane: 16, width: 44, descent: 40, turn: 6, delay: -22 },
+    { left: 44, lane: 20, width: 68, descent: 36, turn: 8, delay: -14 },
+    { left: 64, lane: 18, width: 48, descent: 44, turn: 6.5, delay: -33 },
+    { left: 82, lane: 12, width: 38, descent: 38, turn: 5, delay: -9 },
+];
+---
+
+<div class="skiers" aria-hidden="true">
+    {skiers.map(({ left, lane, width, descent, turn, delay }) => (
+        <div
+            class="descent"
+            style={`left: ${left}%; --lane: ${lane}vw; animation-duration: ${descent}s; animation-delay: ${delay}s;`}
+        >
+            <div
+                class="traverse"
+                style={`width: ${width}px; animation-duration: ${turn}s; animation-delay: ${delay}s;`}
+            >
+                <img class="right" src={skierRight.src} alt="" />
+                <img class="left" src={skierLeft.src} alt="" />
+            </div>
+        </div>
+    ))}
+</div>
+
+<script>
+    // Rendered within the header, whose stacking context would put them in front of the page:
+    // move them to the body, to go behind everything.
+    const skiers = document.querySelector('.skiers');
+    if (skiers) document.body.prepend(skiers);
+</script>
+
+<style>
+    .skiers {
+        display: none;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    :global(:root[data-theme='light']) .skiers {
+        display: block;
+    }
+
+    /* Down the slope, from above the window to below it. */
+    .descent {
+        position: absolute;
+        top: 0;
+        animation: descend linear infinite;
+    }
+
+    @keyframes descend {
+        from {
+            transform: translateY(-15vh);
+        }
+        to {
+            transform: translateY(110vh);
+        }
+    }
+
+    /* Across the lane and back, as one drawing or the other: facing the way it goes. */
+    .traverse {
+        position: relative;
+        opacity: 0.5;
+        animation-name: traverse;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+    }
+
+    @keyframes traverse {
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+        50% {
+            transform: translateX(var(--lane));
+        }
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        animation: inherit;
+        animation-timing-function: step-end;
+    }
+
+    .right {
+        animation-name: first-half;
+    }
+
+    .left {
+        position: absolute;
+        top: 0;
+        animation-name: second-half;
+    }
+
+    @keyframes first-half {
+        0% { visibility: visible; }
+        50% { visibility: hidden; }
+    }
+
+    @keyframes second-half {
+        0% { visibility: hidden; }
+        50% { visibility: visible; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .descent,
+        .traverse,
+        img {
+            animation: none;
+        }
+        .left {
+            visibility: hidden;
+        }
+        .descent:nth-child(1) { top: 12%; }
+        .descent:nth-child(2) { top: 64%; }
+        .descent:nth-child(3) { top: 38%; }
+        .descent:nth-child(4) { top: 80%; }
+        .descent:nth-child(5) { top: 24%; }
+    }
+</style>
