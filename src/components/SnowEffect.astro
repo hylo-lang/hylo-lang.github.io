@@ -1,0 +1,70 @@
+---
+/**
+ * Snow falling over the page, for the Christmas season: a fixed canvas above everything, which
+ * lets clicks through. Nothing falls for readers who ask for reduced motion.
+ */
+---
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.getElementById('snow') as HTMLCanvasElement | null;
+  const context = canvas?.getContext('2d');
+
+  if (canvas && context && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const random = (min: number, max: number) => min + Math.random() * (max - min);
+
+    let width = 0;
+    let height = 0;
+    const resize = () => {
+      const ratio = devicePixelRatio || 1;
+      width = innerWidth;
+      height = innerHeight;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+    resize();
+    addEventListener('resize', resize);
+
+    const spawn = () => ({
+      x: random(0, width),
+      y: random(-100, -10),
+      size: random(2, 5),
+      speed: random(1, 3),
+      angle: random(0, 2 * Math.PI),
+      angleSpeed: random(0.01, 0.03),
+    });
+    const flakes = Array.from({ length: 100 }, spawn);
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      for (const flake of flakes) {
+        flake.y += flake.speed;
+        flake.angle += flake.angleSpeed;
+        flake.x += Math.sin(flake.angle) * 0.5;
+        if (flake.y > height) Object.assign(flake, spawn());
+        if (flake.x > width) flake.x = 0;
+        if (flake.x < 0) flake.x = width;
+
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.size / 2, 0, 2 * Math.PI);
+        context.fill();
+      }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
+</script>
+
+<style>
+  #snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
