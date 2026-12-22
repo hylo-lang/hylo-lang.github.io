@@ -19,6 +19,7 @@
     "@expressive-code/plugin-collapsible-sections": "^0.44.3",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@hylo-lang/hylo-wasm": "^0.0.10",
+    "@hylo-lang/ir-core": "https://github.com/hylo-lang/ir-language-server/releases/download/v0.0.2/hylo-lang-ir-core-0.0.2.tgz",
     "@lucide/astro": "^1.61.0",
     "@shikijs/monaco": "^4.5.0",
     "@tailwindcss/vite": "^4.3.3",
