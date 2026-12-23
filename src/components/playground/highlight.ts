@@ -7,7 +7,7 @@
  * Oniguruma's, which would be another WebAssembly download; every grammar here is checked to
  * work with it, without its forgiving mode.
  */
-import type { HighlighterCore } from 'shiki/core';
+import type { HighlighterCore, ShikiTransformer } from 'shiki/core';
 import { CODE_THEMES, GRAMMARS } from '../../assets/syntax/code-style';
 
 /** The highlighter, once something asked for it. */
@@ -42,9 +42,18 @@ export function getHighlighter(): Promise<HighlighterCore> {
 /**
  * Returns `code` highlighted as `language`, one of the highlighter's languages, as HTML colouring
  * itself through the `--shiki-light` and `--shiki-dark` custom properties, so that the page's
- * theme decides which applies (see `playground.css`).
+ * theme decides which applies (see `playground.css`), as changed by `transformers`.
  */
-export async function highlight(code: string, language: string): Promise<string> {
+export async function highlight(
+  code: string,
+  language: string,
+  transformers: ShikiTransformer[] = [],
+): Promise<string> {
   const highlighter = await getHighlighter();
-  return highlighter.codeToHtml(code, { lang: language, themes: CODE_THEMES, defaultColor: false });
+  return highlighter.codeToHtml(code, {
+    lang: language,
+    themes: CODE_THEMES,
+    defaultColor: false,
+    transformers,
+  });
 }

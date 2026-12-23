@@ -60,6 +60,12 @@ export async function renderView(
     }
     const isIR = view === 'ir' || view === 'raw-ir';
     const shown = isIR ? filterIRFunctions(text, options.irFunctions ?? []) : text;
+    if (isIR || view === 'llvm') {
+      const { irViewer } = await import('./ir-viewer');
+      const dialect = isIR ? 'hylo' : 'llvm';
+      container.replaceChildren(await irViewer(shown, dialect, VIEW_LANGUAGES[view]));
+      return;
+    }
     // The highlighter is only loaded by the first view that needs it.
     const { highlight } = await import('./highlight');
     const code = document.createElement('div');

@@ -444,6 +444,58 @@ hylo-playground:not([data-ready]) .pg-toolbar {
   color: var(--shiki-light);
 }
 
+/* Def-use chains in IR (`ir-viewer.ts`). */
+.pg-ir {
+  /* What the colours of the chain are mixed with, to be legible on the page's background. */
+  --pg-ir-ink: white 0%;
+}
+:root[data-theme='light'] .pg-ir {
+  --pg-ir-ink: black 30%;
+}
+/* Always as wide, so that showing a chain moves nothing. */
+.pg-ir-lanes {
+  display: inline-block;
+  width: calc(var(--pg-ir-column) * 1lh);
+  height: 1lh;
+  vertical-align: top;
+  /* Otherwise, changing the lanes of n lines lays the code out in quadratic time in Chromium. */
+  contain: size layout style;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pg-ir-lanes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The ends of the lanes overlap those of the next line. */
+  overflow: visible;
+}
+.pg-ir .line[data-faded] > :not(.pg-ir-lanes) {
+  opacity: 0.45;
+}
+/* Underlined, as nothing else tells that a click shows a chain. */
+.pg-ir-name {
+  cursor: pointer;
+  border-radius: 2px;
+  text-decoration: underline 1px color-mix(in oklab, var(--sl-color-accent-high) 55%, transparent);
+  text-underline-offset: 0.25em;
+}
+.pg-ir-name:hover {
+  background: color-mix(in oklab, currentColor 20%, transparent);
+}
+.pg-ir-name[data-in-chain] {
+  text-decoration: none;
+  background: color-mix(in oklab, var(--pg-ir-color) 14%, transparent);
+  box-shadow: 0 2px var(--pg-ir-color);
+}
+.pg-ir-name[data-picked-value] {
+  background: color-mix(in oklab, var(--pg-ir-color) 25%, transparent);
+  box-shadow: 0 0 0 1.5px var(--pg-ir-color);
+}
+.pg-ir-name[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--pg-ir-color) 45%, transparent);
+}
+
 /* As wide as its longest line, to which the panel scrolls, as it does in a view of code. */
 .pg-diagnostics {
   width: max-content;
