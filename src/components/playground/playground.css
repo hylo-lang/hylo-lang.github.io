@@ -469,19 +469,22 @@ hylo-playground:not([data-ready]) .pg-toolbar {
   height: 100%;
   /* The ends of the lanes overlap those of the next line. */
   overflow: visible;
-  color: var(--sl-color-gray-3);
 }
 .pg-ir .line[data-faded] > :not(.pg-ir-lanes) {
   opacity: 0.45;
 }
+/* Underlined, as nothing else tells that a click shows a chain. */
 .pg-ir-name {
   cursor: pointer;
   border-radius: 2px;
+  text-decoration: underline 1px color-mix(in oklab, var(--sl-color-accent-high) 55%, transparent);
+  text-underline-offset: 0.25em;
 }
 .pg-ir-name:hover {
   background: color-mix(in oklab, currentColor 20%, transparent);
 }
 .pg-ir-name[data-in-chain] {
+  text-decoration: none;
   background: color-mix(in oklab, var(--pg-ir-color) 14%, transparent);
   box-shadow: 0 2px var(--pg-ir-color);
 }

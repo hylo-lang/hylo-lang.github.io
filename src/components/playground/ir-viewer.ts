@@ -11,16 +11,12 @@ import { IRModule, Slice, type Dialect, type Occurrence } from '@hylo-lang/ir-co
 import {
   columnWidth,
   distanceColor,
-  hintSVG,
   laneGeometry,
   laneSVG,
   sliceView,
 } from '@hylo-lang/ir-core/view';
-import type { DecorationItem } from 'shiki/core';
+import type { ShikiTransformer } from 'shiki/core';
 import { highlight } from './highlight';
-
-/** What the first lines of the lane column say while no chain is shown. */
-const HINT = ['Click a register', 'to show its', 'use-def chain'];
 
 /** The height of a line in the lanes' coordinates, which `playground.css` scales to the text. */
 const LINE_HEIGHT = 22.4;
@@ -42,19 +38,55 @@ export async function irViewer(
   const code = document.createElement('div');
   code.className = 'pg-code pg-ir';
   code.style.setProperty('--pg-ir-column', `${columnWidth / LINE_HEIGHT}`);
-  code.innerHTML = await highlight(text, language, nameDecorations(occurrences));
+  code.innerHTML = await highlight(text, language, [wrapNames(module.occurrences)]);
   new IRViewer(code, occurrences);
   return code;
 }
 
-/** Returns the decorations making an element of each of `occurrences` in highlighted code. */
-export function nameDecorations(occurrences: readonly Occurrence[]): DecorationItem[] {
-  return occurrences.map((o, i) => ({
-    start: { line: o.line, character: o.start },
-    end: { line: o.line, character: o.end },
-    alwaysWrap: true,
-    properties: { class: 'pg-ir-name', role: 'button', tabindex: '-1', 'data-occurrence': `${i}` },
-  }));
+/**
+ * Returns a transformer of highlighted code making an element of each of `occurrences`, those of
+ * each line, numbered in text order.
+ *
+ * Shiki's decorations do the same, but in time quadratic in their number.
+ */
+export function wrapNames(occurrences: readonly (readonly Occurrence[])[]): ShikiTransformer {
+  let index = 0;
+  return {
+    line(line, number) {
+      type Element = typeof line;
+      const names = occurrences[number - 1].values();
+      let name = names.next().value;
+      let wrapper: Element | undefined;
+      let column = 0;
+      const children: Element[] = [];
+      for (const token of line.children as Element[]) {
+        let rest = (token.children as { value: string }[])[0].value;
+        // Cut the token where names start and end.
+        while (rest !== '') {
+          if (name?.start === column) {
+            const properties = {
+              class: 'pg-ir-name',
+              role: 'button',
+              tabindex: '-1',
+              'data-occurrence': `${index++}`,
+            };
+            wrapper = { type: 'element', tagName: 'span', properties, children: [] };
+            children.push(wrapper);
+          }
+          const end = (wrapper ? name?.end : name?.start) ?? Infinity;
+          const value = rest.slice(0, end - column);
+          (wrapper?.children ?? children).push({ ...token, children: [{ type: 'text', value }] });
+          rest = rest.slice(value.length);
+          column += value.length;
+          if (wrapper && column === end) {
+            wrapper = undefined;
+            name = names.next().value;
+          }
+        }
+      }
+      line.children = children;
+    },
+  };
 }
 
 /** The behaviour of the element that `irViewer` returns, which its listeners keep alive. */
@@ -165,7 +197,7 @@ class IRViewer {
     this.#show(i === this.#picked ? -1 : i);
   }
 
-  /** Shows the chain of the occurrence at `i`, or how to show one if `i` is -1. */
+  /** Shows the chain of the occurrence at `i`, or none if `i` is -1. */
   #show(i: number): void {
     this.#names[this.#picked]?.removeAttribute('aria-pressed');
     this.#names[i]?.setAttribute('aria-pressed', 'true');
@@ -185,9 +217,7 @@ class IRViewer {
       const distance = slice?.lineDistance.get(l);
       line.toggleAttribute('data-faded', slice !== undefined && distance === undefined);
       const marks = view?.marks.get(l);
-      const hint = slice === undefined ? HINT[l] : undefined;
       if (marks) this.#columns[l].innerHTML = laneSVG(marks, distance ?? 0, geometry, color);
-      else if (hint) this.#columns[l].innerHTML = hintSVG(hint, LINE_HEIGHT, 'currentColor');
       else this.#columns[l].replaceChildren();
     }
   }
