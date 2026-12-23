@@ -10,7 +10,7 @@ import hyloConfiguration from '../../assets/syntax/hylo.language-configuration.j
   type: 'json',
 };
 import { getHighlighter } from './highlight';
-import type { Diagnostic } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 
 // Monaco runs the editor's language services in a worker, which it asks the page for.
 (self as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = {
@@ -232,22 +232,16 @@ export async function createEditor(host: HTMLElement, options: EditorOptions): P
         'hylo',
         // Notes are not marked on their own: they may be in other files, such as the standard
         // library's, and their diagnostic's text includes them.
-        diagnostics.map((diagnostic) => {
-          const { site } = diagnostic;
-          return {
-            severity: severity[diagnostic.level],
-            // The whole diagnostic, as the compiler renders it.
-            message: diagnostic.rendered,
-            startLineNumber: site.line,
-            startColumn: site.column,
-            endLineNumber: site.endLine,
-            // An empty range would underline nothing.
-            endColumn:
-              site.endLine === site.line
-                ? Math.max(site.column + 1, site.endColumn)
-                : site.endColumn,
-          };
-        }),
+        diagnostics.map(({ level, rendered, line, column, endLine, endColumn }) => ({
+          severity: severity[level],
+          // The whole diagnostic, as the compiler renders it.
+          message: rendered.trimEnd(),
+          startLineNumber: line,
+          startColumn: column,
+          endLineNumber: endLine,
+          // An empty range would underline nothing.
+          endColumn: endLine === line ? Math.max(column + 1, endColumn) : endColumn,
+        })),
       );
     },
     reveal(line, column) {

@@ -56,11 +56,11 @@ on new releases of `hylo-new`.
 Snippets wrapped in `<Playground>` run in the reader's browser, and `/playground/` is a
 full-screen playground; see "Runnable snippets" in
 `src/content/docs/docs/contributing/documentation.mdx` for how to write them. Both run the Hylo
-compiler compiled to WebAssembly, from the npm package
-[`@hylo-lang/hylo-wasm`](https://www.npmjs.com/package/@hylo-lang/hylo-wasm), which hylo-new
-publishes with every release. The page loads it in a worker the first time a snippet runs. To
-try a compiler you built yourself (`Sources/WASM` in hylo-new), install the package you packed
-from it (`pnpm add <path to the .tgz>`). `pnpm test` checks every snippet against the compiler.
+compiler compiled to WebAssembly, from the package `@hylo-lang/hylo-wasm`, which is attached to a
+[release](https://github.com/tothambrus11/hylo-new/releases/tag/hylo-wasm-v0.0.11). The page loads
+it in a worker the first time a snippet runs. To try a compiler you built yourself (`Sources/WASM`
+in hylo-new), install the package you packed from it (`pnpm add <path to the .tgz>`). `pnpm test`
+checks every snippet against the compiler.
 
 ## Typos
 

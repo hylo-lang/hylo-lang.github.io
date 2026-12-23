@@ -3,7 +3,7 @@
  * `Result`, and the messages around it, so that a snippet and the full-screen playground show the
  * same things.
  */
-import type { Diagnostic } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 import type { CompilerStatus, Result } from './compiler';
 import { countErrors } from './diagnostics';
 import { isArtifactView, VIEW_LANGUAGES, type View } from './views';
@@ -88,23 +88,13 @@ export function renderCompilerStatus(container: HTMLElement, status: ShownCompil
       let [sentence, bar] = container.children;
       if (container.children.length !== 2 || !(bar instanceof HTMLProgressElement)) {
         sentence = mutedParagraph('');
-        bar = document.createElement('progress');
-        container.replaceChildren(sentence, bar);
+        // Indeterminate: servers don't say how large the compiler is once decompressed.
+        container.replaceChildren(sentence, document.createElement('progress'));
       }
-      const progress = bar as HTMLProgressElement;
       sentence.textContent =
-        status.total === 0
+        status.loaded === 0
           ? 'Loading the compiler…'
-          : status.loaded < status.total
-            ? `Downloading the compiler… ${megabytes(status.loaded)} of ${megabytes(status.total)}`
-            : 'Compiling the standard library…';
-      // Without a total, the bar is indeterminate.
-      if (status.total > 0) {
-        progress.max = status.total;
-        progress.value = status.loaded;
-      } else {
-        progress.removeAttribute('value');
-      }
+          : `Loading the compiler… ${megabytes(status.loaded)}`;
       break;
     }
     case 'failed':
@@ -296,36 +286,20 @@ function resultView(result: Result, options: RenderOptions): Node[] {
  */
 const MULTI_CLICK_MILLISECONDS = 300;
 
-/** A place in a program the compiler names in a rendered diagnostic. */
-export type SourceLocation = Pick<Diagnostic, 'file' | 'site'>;
-
 /**
- * Matches a location as the compiler renders it, such as `hylo:///main.hylo:4.11-15` or
- * `hylo:///main.hylo:4.11-5.3`, capturing the path of its URL, its line and column, and where it
- * ends: a column of the same line, or a line and a column.
+ * Returns `diagnostic` and its notes, each with its own part of what the compiler renders for
+ * `diagnostic`: the location it is at, and the rest. The parts are the whole text in order.
  */
-const LOCATION = /[a-z][a-z0-9+.-]*:\/\/[^/\s]*(\/[^\s:]*):(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?/g;
-
-/**
- * Returns `text`, a rendered diagnostic, as its parts: text, and the locations it names, each
- * with the text naming it. The parts' texts are `text` in order.
- */
-export function splitLocations(text: string): (string | { text: string; location: SourceLocation })[] {
-  const parts: (string | { text: string; location: SourceLocation })[] = [];
-  let end = 0;
-  for (const match of text.matchAll(LOCATION)) {
-    if (match.index > end) parts.push(text.slice(end, match.index));
-    const [, file, line, column, to, toColumn] = match;
-    const start = { line: Number(line), column: Number(column) };
-    const site =
-      toColumn !== undefined
-        ? { ...start, endLine: Number(to), endColumn: Number(toColumn) }
-        : { ...start, endLine: start.line, endColumn: to === undefined ? start.column : Number(to) };
-    parts.push({ text: match[0], location: { file, site } });
-    end = match.index + match[0].length;
-  }
-  if (end < text.length) parts.push(text.slice(end));
-  return parts;
+export function renderedParts(
+  diagnostic: Diagnostic,
+): { diagnostic: Diagnostic; location: string; rest: string }[] {
+  const { level, notes, rendered } = diagnostic;
+  // The text of a diagnostic starts with `<location>: <level>: ` and ends with that of its notes.
+  const notesLength = notes.reduce((length, note) => length + note.rendered.length, 0);
+  const text = rendered.slice(0, rendered.length - notesLength);
+  const end = text.indexOf(`: ${level}: `);
+  const part = { diagnostic, location: text.slice(0, end), rest: text.slice(end) };
+  return [part, ...notes.flatMap(renderedParts)];
 }
 
 /**
@@ -340,22 +314,16 @@ function diagnosticList(diagnostics: readonly Diagnostic[], options: RenderOptio
     const item = document.createElement('li');
     item.dataset.level = diagnostic.level;
     const block = preformatted('');
-    for (const part of splitLocations(diagnostic.rendered)) {
-      if (typeof part === 'string') {
-        block.append(part);
-        continue;
-      }
-      // The diagnostic, at the location: what the reader is taken to.
-      const target: Diagnostic = { ...diagnostic, ...part.location };
+    for (const { diagnostic: target, location, rest } of renderedParts(diagnostic)) {
       const reveal = options.onReveal;
       if (!reveal || !(options.canReveal?.(target) ?? true)) {
-        block.append(part.text);
+        block.append(location, rest);
         continue;
       }
       // A span rather than a button or a link, whose text could not be selected, or not easily.
       const link = document.createElement('span');
       link.className = 'pg-location';
-      link.textContent = part.text;
+      link.textContent = location;
       link.setAttribute('role', 'link');
       link.tabIndex = 0;
       let pendingReveal: ReturnType<typeof setTimeout> | undefined;
@@ -373,7 +341,7 @@ function diagnosticList(diagnostics: readonly Diagnostic[], options: RenderOptio
         event.preventDefault();
         reveal(target);
       });
-      block.append(link);
+      block.append(link, rest);
     }
     item.append(block);
     list.append(item);

@@ -15,9 +15,10 @@
  * disconnects and connects it at once) keeps its editors and results; removing it resets it,
  * stopping its run and releasing its editors, as `reset` does.
  */
-import type { Diagnostic, SourceFile } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 import type { Result } from './compiler';
 import type { Editor } from './editor';
+import type { SourceFile } from './file-names';
 import { connectFileTabs } from './file-tabs';
 import { compiler } from './page-compiler';
 import { ResultPane } from './pane';
@@ -280,10 +281,9 @@ class HyloPlayground extends HTMLElement {
    * code the snippet does not show.
    */
   #shownFileOf(diagnostic: Diagnostic): number | null {
-    // The compiler names a file `name` by the path of `hylo:///name`.
-    const i = this.#originalCode.shown.findIndex((f) => diagnostic.file === `/${f.file}`);
+    const i = this.#originalCode.shown.findIndex((f) => diagnostic.file === f.file);
     if (i < 0) return null;
-    const line = diagnostic.site.line - shownCodeOffset(this.#originalCode.shown[i]);
+    const line = diagnostic.line - shownCodeOffset(this.#originalCode.shown[i]);
     return line >= 1 && line <= lineCount(this.#sources[i]) ? i : null;
   }
 
@@ -292,11 +292,8 @@ class HyloPlayground extends HTMLElement {
     const offset = shownCodeOffset(this.#originalCode.shown[index]);
     return {
       ...diagnostic,
-      site: {
-        ...diagnostic.site,
-        line: diagnostic.site.line - offset,
-        endLine: diagnostic.site.endLine - offset,
-      },
+      line: diagnostic.line - offset,
+      endLine: diagnostic.endLine - offset,
     };
   }
 
@@ -318,7 +315,7 @@ class HyloPlayground extends HTMLElement {
     const editors = await this.edit()?.catch(() => null);
     if (!editors) return;
     this.#selectFile(i);
-    const { line, column } = this.#inShownCode(diagnostic, i).site;
+    const { line, column } = this.#inShownCode(diagnostic, i);
     editors[i].reveal(line, column);
   }
 

@@ -21,9 +21,9 @@ import {
   type ITabRenderer,
   type TabPartInitParameters,
 } from 'dockview';
-import type { Diagnostic, SourceFile } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 import { createEditor, type Editor } from './editor';
-import { freshFileName, isFileName } from './file-names';
+import { freshFileName, isFileName, type SourceFile } from './file-names';
 import { VIEW_TITLES, type View } from './views';
 
 /** What the playground is told of the dock. */
@@ -306,7 +306,7 @@ export class PlaygroundDock {
     const file = this.#fileOfDiagnostic(diagnostic);
     if (!file) return;
     this.#api.getPanel(file.id)?.api.setActive();
-    file.editor?.reveal(diagnostic.site.line, diagnostic.site.column);
+    file.editor?.reveal(diagnostic.line, diagnostic.column);
   }
 
   /** Gives the keyboard focus to the editor of the file shown. */
@@ -487,13 +487,12 @@ export class PlaygroundDock {
 
   /** Returns the file `diagnostic` is in, if it is one of the dock's. */
   #fileOfDiagnostic(diagnostic: Diagnostic): DockFile | undefined {
-    // The compiler names a file `name` by the path of `hylo:///name`.
-    return this.#files.find((f) => diagnostic.file === `/${f.name}`);
+    return this.#files.find((f) => diagnostic.file === f.name);
   }
 
   /** Marks the diagnostics in `file` in its editor, if it is loaded. */
   #showDiagnosticsOf(file: DockFile): void {
-    file.editor?.showDiagnostics(this.#diagnostics.filter((d) => d.file === `/${file.name}`));
+    file.editor?.showDiagnostics(this.#diagnostics.filter((d) => d.file === file.name));
   }
 }
 

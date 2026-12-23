@@ -3,7 +3,8 @@
  * themselves (`playground-element.ts`), the component checking them as the site builds
  * (`Playground.astro`), and the test running them (`snippets.test.ts`).
  */
-import type { CompileRequest, SourceFile } from '@hylo-lang/hylo-wasm/protocol';
+import type { Request } from '@hylo-lang/hylo-wasm';
+import type { SourceFile } from './file-names';
 import { compileRequest, type CompileSettings } from './settings';
 import { isArtifactView, type View } from './views';
 
@@ -77,7 +78,7 @@ export function shownCodeOffset(shown: ShownFile): number {
 export function snippetRequest(
   files: readonly SourceFile[],
   settings: SnippetSettings,
-): CompileRequest {
+): Request {
   return compileRequest(files, settings.views.filter(isArtifactView), settings);
 }
 

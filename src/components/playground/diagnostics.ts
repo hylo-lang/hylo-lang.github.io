@@ -1,5 +1,5 @@
 /** What a playground counts of the compiler's diagnostics. */
-import type { Diagnostic } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 
 /** Returns how many of `diagnostics` are errors. */
 export function countErrors(diagnostics: readonly Diagnostic[]): number {

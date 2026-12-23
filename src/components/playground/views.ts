@@ -2,7 +2,8 @@
  * The views of a request that a playground can show, as tabs, and how they are presented. (The
  * element showing the selected one is the panel.)
  */
-import type { Artifact, Phase } from '@hylo-lang/hylo-wasm/protocol';
+import type { Artifact } from '@hylo-lang/hylo-wasm';
+import type { Phase } from './settings';
 
 /**
  * A view of a request: `result`, what running the program did and the diagnostics;

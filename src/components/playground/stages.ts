@@ -2,14 +2,14 @@
  * The stages of serving a request, and where each one stands, so that a playground can show the
  * results of each as soon as it is done, and say which are still to come.
  */
-import type { CompilationStage, CompileRequest } from '@hylo-lang/hylo-wasm/protocol';
+import type { Request } from '@hylo-lang/hylo-wasm';
 import type { View } from './views';
 
 /**
  * A stage of serving a request: the front end (diagnostics, Hylo IR), the back end (LLVM IR,
  * WebAssembly, the executable), and running the executable.
  */
-export type Stage = CompilationStage | 'run';
+export type Stage = 'front-end' | 'back-end' | 'run';
 
 /** Every stage, in the order they happen. */
 export const STAGES = ['front-end', 'back-end', 'run'] as const satisfies readonly Stage[];
@@ -55,7 +55,7 @@ export type RequestEnding =
  * Returns the stages serving `request` takes, in order: running the executable, if it asks for
  * one.
  */
-export function plannedStages(request: CompileRequest): Stage[] {
+export function plannedStages(request: Request): Stage[] {
   if (request.stopAfter !== undefined) return ['front-end'];
   const emit = request.emit ?? ['executable'];
   const stages: Stage[] = ['front-end'];

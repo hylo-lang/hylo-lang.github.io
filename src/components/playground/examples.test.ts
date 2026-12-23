@@ -2,7 +2,7 @@
  * Every example does what it says, at every optimization level, with the compiler the site is built
  * with.
  */
-import { type Compiler, load } from '@hylo-lang/hylo-wasm';
+import { type Compiler, load, run as runProgram } from '@hylo-lang/hylo-wasm';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { EXAMPLES, exampleCode } from './examples';
 import { compileRequest, DEFAULT_SETTINGS, OPTIMIZATION_LEVELS, type OptimizationLevel } from './settings';
@@ -14,11 +14,7 @@ import { compileRequest, DEFAULT_SETTINGS, OPTIMIZATION_LEVELS, type Optimizatio
  * These are run as tests expected to fail: once the compiler is fixed, they fail as a reminder to
  * remove the entry.
  */
-const KNOWN_FAILURES: Readonly<Record<string, readonly OptimizationLevel[]>> = {
-  // Initializing a variable through the `set` variant of `take_value`, then assigning to it
-  // through the `inout` variant, traps when optimized.
-  'Method bundles': [2, 3],
-};
+const KNOWN_FAILURES: Readonly<Record<string, readonly OptimizationLevel[]>> = {};
 
 test('the examples have different names', () => {
   expect(new Set(EXAMPLES.map((e) => e.name)).size).toBe(EXAMPLES.length);
@@ -43,11 +39,10 @@ describe('examples, with the compiler', () => {
   for (const { example, optimization } of cases) {
     const fails = KNOWN_FAILURES[example.name]?.includes(optimization) ?? false;
     (fails ? test.fails : test)(`${example.name} at -O${optimization}`, async () => {
-      const response = compiler.compile(
-        compileRequest(exampleCode(example), [], { ...DEFAULT_SETTINGS, optimization }),
+      const response = await compiler.compile(
+        compileRequest([{ name: 'main.hylo', contents: exampleCode(example) }], [], { ...DEFAULT_SETTINGS, optimization }),
       );
-      expect(response.error).toBeUndefined();
-      const errors = (response.diagnostics ?? [])
+      const errors = response.diagnostics
         .filter((diagnostic) => diagnostic.level === 'error')
         .map((diagnostic) => diagnostic.rendered);
       if (example.expect.kind === 'error') {
@@ -56,7 +51,7 @@ describe('examples, with the compiler', () => {
       }
       expect(errors).toEqual([]);
 
-      const run = await compiler.run(response.executable!);
+      const run = await runProgram(response.executable!);
       switch (example.expect.kind) {
         case 'ok':
           expect(run.trap).toBeUndefined();

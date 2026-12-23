@@ -24,7 +24,7 @@
  * Reading is kept apart from writing so that the pages that only write links, those with
  * snippets, do not load the validation library.
  */
-import type { SourceFile } from '@hylo-lang/hylo-wasm/protocol';
+import type { SourceFile } from './file-names';
 import { DEFAULT_SETTINGS, type CompileSettings } from './settings';
 import type { View } from './views';
 
