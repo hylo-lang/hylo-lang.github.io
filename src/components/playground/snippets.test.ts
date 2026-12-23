@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { type Compiler, load } from '@hylo-lang/hylo-wasm';
+import { type Compiler, load, run as runProgram } from '@hylo-lang/hylo-wasm';
 import { mdxToMdast } from 'satteri';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { readPlaygrounds, type PlaygroundCode } from '../../plugins/playground-source';
@@ -68,7 +68,7 @@ describe('snippets, with the compiler', () => {
     if (expectation === null) throw new Error(`\`expect="${attributes.expect}"\` says nothing`);
 
     // The request the snippet makes in the browser.
-    const response = compiler.compile(
+    const response = await compiler.compile(
       snippetRequest(assembleProgram(snippet), {
         views: (attributes.outputs ?? 'result').split(/[\s,]+/).filter((view) => view !== '') as View[],
         optimization: parseOptimizationLevel(attributes.optimization ?? '0'),
@@ -76,11 +76,10 @@ describe('snippets, with the compiler', () => {
         stopAfter: PHASES.find((phase) => phase === attributes.stopAfter) ?? null,
       }),
     );
-    expect(response.error).toBeUndefined();
-    const errors = (response.diagnostics ?? [])
+    const errors = response.diagnostics
       .filter((diagnostic) => diagnostic.level === 'error')
       .map((diagnostic) => diagnostic.rendered);
-    const run = response.executable ? await compiler.run(response.executable) : null;
+    const run = response.executable ? await runProgram(response.executable) : null;
 
     switch (expectation.kind) {
       case 'error':

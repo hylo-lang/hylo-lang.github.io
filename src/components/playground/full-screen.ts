@@ -10,7 +10,7 @@
  * visit. A link, once opened, is removed from the address bar and its state remembered, so that a
  * reload shows what the reader has done since.
  */
-import type { CompileRequest } from '@hylo-lang/hylo-wasm/protocol';
+import type { Request } from '@hylo-lang/hylo-wasm';
 import type { CompilerStatus, Result } from './compiler';
 import { EXAMPLES, exampleCode } from './examples';
 import { PlaygroundDock } from './playground-dock';
@@ -361,7 +361,7 @@ function scheduleCompileAndRun(): void {
 }
 
 /** Returns the request compiling the page's code with its settings now. */
-function currentRequest(): CompileRequest {
+function currentRequest(): Request {
   const { files, active: _, view: __, ...settings } = currentState();
   return compileRequest(files, ARTIFACT_VIEWS, settings);
 }

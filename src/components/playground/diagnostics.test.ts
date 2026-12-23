@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@hylo-lang/hylo-wasm/protocol';
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 import { expect, test } from 'vitest';
 import { countErrors } from './diagnostics';
 
@@ -6,8 +6,11 @@ import { countErrors } from './diagnostics';
 const diagnostic = (level: Diagnostic['level']): Diagnostic => ({
   level,
   message: level,
-  file: '/main.hylo',
-  site: { line: 1, column: 1, endLine: 1, endColumn: 2 },
+  file: 'main.hylo',
+  line: 1,
+  column: 1,
+  endLine: 1,
+  endColumn: 2,
   rendered: level,
   notes: [],
 });

@@ -141,10 +141,10 @@ import Example from '../../../../components/Example.astro';
 
 Wrap a code block in `<Playground>` to let readers run it in their browser, edit it, and open it in
 the [full-screen playground](/playground/). The code block renders as any other, highlights and
-all; the compiler, compiled to WebAssembly (the npm package
-[`@hylo-lang/hylo-wasm`](https://www.npmjs.com/package/@hylo-lang/hylo-wasm)), is only downloaded
-when a reader first runs a snippet. That is about 15 MB compressed, once, which the browser then
-caches.
+all; the compiler, compiled to WebAssembly (the package
+[`@hylo-lang/hylo-wasm`](https://github.com/tothambrus11/hylo-new/releases/tag/hylo-wasm-v0.0.11)),
+is only downloaded when a reader first runs a snippet. That is about 15 MB compressed, once, which
+the browser then caches.
 
 Only make a snippet runnable if the compiler can run it today. The `expect` attribute says what it
 does, and the site's tests check every snippet still does it; the site does not build if a snippet

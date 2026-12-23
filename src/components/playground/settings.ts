@@ -2,7 +2,8 @@
  * How a playground asks the compiler to compile code: the settings a snippet or the full-screen
  * playground compiles with, and the request they make of the compiler.
  */
-import type { Artifact, CompileRequest, Phase, SourceFile } from '@hylo-lang/hylo-wasm/protocol';
+import type { Artifact, Request } from '@hylo-lang/hylo-wasm';
+import type { SourceFile } from './file-names';
 import { canProduce } from './views';
 
 /** LLVM's optimization levels, from none to the most. */
@@ -12,11 +13,10 @@ export const OPTIMIZATION_LEVELS = [0, 1, 2, 3] as const;
 export type OptimizationLevel = (typeof OPTIMIZATION_LEVELS)[number];
 
 /** The phases after which compilation can stop, in the order the compiler runs them. */
-export const PHASES = ['parsing', 'scoping', 'typing', 'lowering'] as const satisfies readonly Phase[];
+export const PHASES = ['parsing', 'scoping', 'typing', 'lowering'] as const;
 
-/** Fails to type-check unless `PHASES` lists every `Phase` the compiler knows. */
-const _everyPhaseIsListed: [Exclude<Phase, (typeof PHASES)[number]>] extends [never] ? true : never =
-  true;
+/** A phase of compilation: an element of `PHASES`. */
+export type Phase = (typeof PHASES)[number];
 
 /** How code is compiled. */
 export interface CompileSettings {
@@ -38,25 +38,27 @@ export const DEFAULT_SETTINGS: Readonly<CompileSettings> = {
 };
 
 /**
- * Returns the request compiling `code`, one file or several, with `settings`, producing those of
- * `artifacts` that `settings.stopAfter` leaves compilation to produce (see `canProduce`), and an
- * executable to run unless it stops compilation before there is one.
+ * Returns the request compiling `files` with `settings`, producing those of `artifacts` that
+ * `settings.stopAfter` leaves compilation to produce (see `canProduce`), and an executable to run
+ * unless it stops compilation before there is one.
  */
 export function compileRequest(
-  code: string | readonly SourceFile[],
+  files: readonly SourceFile[],
   artifacts: readonly Artifact[],
   settings: CompileSettings,
-): CompileRequest {
-  const emit: NonNullable<CompileRequest['emit']> = artifacts.filter((artifact) =>
+): Request {
+  const emit: NonNullable<Request['emit']> = artifacts.filter((artifact) =>
     canProduce(artifact, settings.stopAfter),
   );
   if (settings.stopAfter === null) emit.push('executable');
   return {
-    ...(typeof code === 'string' ? { source: code } : { files: [...code] }),
+    files: Object.fromEntries(files.map((f) => [f.name, f.contents])),
     emit,
     optimization: settings.optimization,
     standardLibrary: settings.standardLibrary,
-    ...(settings.stopAfter !== null && { stopAfter: settings.stopAfter }),
+    // Without an artifact of the back end to produce, compilation stops after lowering by itself.
+    ...(settings.stopAfter !== null &&
+      settings.stopAfter !== 'lowering' && { stopAfter: settings.stopAfter }),
   };
 }
 

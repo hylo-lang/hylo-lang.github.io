@@ -7,7 +7,7 @@ import type {
   CompilerWorkerRequest,
   ProgramWorkerRequest,
   ProgramWorkerResult,
-} from '@hylo-lang/hylo-wasm/protocol';
+} from './protocol';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Compiler, type CompilerStatus, type Result } from './compiler';
 
@@ -36,7 +36,7 @@ class ScriptedWorker<Request, Message> {
 /** A compiler worker. */
 class ScriptedCompilerWorker extends ScriptedWorker<CompilerWorkerRequest, CompilerWorkerMessage> {
   ready(): void {
-    this.say({ type: 'ready', standardLibraryMilliseconds: 1 });
+    this.say({ type: 'ready' });
   }
   /** Answers request `id`, compiled with `irMarker` as its IR, and with an executable if `executable`. */
   answer(
@@ -49,7 +49,6 @@ class ScriptedCompilerWorker extends ScriptedWorker<CompilerWorkerRequest, Compi
       type: 'result',
       id,
       compilation,
-      execution: null,
       ...(executable && { executable: new Uint8Array([0]) }),
     });
   }
@@ -88,9 +87,9 @@ afterEach(() => {
 });
 
 /** A request compiling to Hylo IR only, which runs nothing. */
-const irOnly = { source: 'fun f() {}', emit: ['ir' as const] };
+const irOnly = { files: { 'main.hylo': 'fun f() {}' }, emit: ['ir' as const] };
 /** A request compiling a program and running it. */
-const program = { source: 'public fun main() {}' };
+const program = { files: { 'main.hylo': 'public fun main() {}' } };
 /** Returns the IR of `result`, which these tests use to tell answers apart. */
 const irMarker = (result: Result | null) => result?.compilation.artifacts.ir;
 /** Returns the ids of the requests `worker` was sent. */
@@ -113,7 +112,6 @@ test('runs a program in the program worker, and answers with what it did', async
   const answer = compiler.compileAndRun(program, { onProgress: (p) => progress.push(p) });
   const [worker] = compilerWorkers;
   worker.ready();
-  expect(worker.sent[0].run).toBe(false);
   worker.answer(1, 'compiled', { executable: true });
   expect(progress.at(-1)?.stages).toEqual({ 'front-end': 'done', 'back-end': 'done', run: 'running' });
   const [programWorker] = programWorkers;
@@ -132,16 +130,6 @@ test('ignores a result about another request', async () => {
   worker.answer(7, 'stale');
   worker.answer(1, 'a');
   expect(irMarker(await answer)).toBe('a');
-});
-
-test('ignores a stage about no request being served', async () => {
-  const answer = compiler.compileAndRun(irOnly);
-  const [worker] = compilerWorkers;
-  worker.ready();
-  worker.answer(1, 'a');
-  await answer;
-  const compilation = { diagnostics: [], artifacts: {}, milliseconds: 1 };
-  expect(() => worker.say({ type: 'stage', id: 1, stage: 'front-end', compilation })).not.toThrow();
 });
 
 test('a compiler worker terminated for taking too long cannot answer the next request', async () => {
@@ -187,13 +175,10 @@ test('a program over the time limit is stopped, and the compiler stays loaded', 
   expect((await next)?.execution?.exitCode).toBe(0);
 });
 
-test('a stage restarts the time limit, and what it produced is kept on giving up', async () => {
+test('running the program restarts the time limit, and what was compiled is kept on giving up', async () => {
   const answer = compiler.compileAndRun({ ...program, emit: ['ir', 'executable'] }, { timeLimit: 5 });
   const [worker] = compilerWorkers;
   worker.ready();
-  vi.advanceTimersByTime(4000);
-  const compilation = { diagnostics: [], artifacts: { ir: 'front' }, milliseconds: 1 };
-  worker.say({ type: 'stage', id: 1, stage: 'front-end', compilation });
   vi.advanceTimersByTime(4000);
   worker.answer(1, 'front', { executable: true });
   vi.advanceTimersByTime(4000);
@@ -232,12 +217,10 @@ test('aborting a request being compiled drops what it reports, and lets the comp
   const reportsBeforeAbort = progress.length;
   abort.abort();
   expect(await aborted).toBeNull();
-  const compilation = { diagnostics: [], artifacts: { ir: 'a' }, milliseconds: 1 };
-  worker.say({ type: 'stage', id: 1, stage: 'front-end', compilation });
-  expect(progress.length).toBe(reportsBeforeAbort);
   // The compiler is busy with it until it answers; its program is not run, and the next is sent.
   expect(idsSentTo(worker)).toEqual([1]);
   worker.answer(1, 'a', { executable: true });
+  expect(progress.length).toBe(reportsBeforeAbort);
   expect(programWorkers).toEqual([]);
   expect(idsSentTo(worker)).toEqual([1, 2]);
   worker.answer(2, 'b');
@@ -272,21 +255,6 @@ test('a request already aborted is never sent', async () => {
   abort.abort();
   expect(await compiler.compileAndRun(irOnly, { signal: abort.signal })).toBeNull();
   expect(compilerWorkers).toEqual([]);
-});
-
-test('after a compiler crash, the next request begins only once the compiler is ready again', async () => {
-  const crashing = compiler.compileAndRun(irOnly);
-  const progress: Result[] = [];
-  const next = compiler.compileAndRun(irOnly, { onProgress: (p) => progress.push(p) });
-  const [worker] = compilerWorkers;
-  worker.ready();
-  worker.answer(1, 'a', { error: 'crashed', compilerUnusable: true });
-  await crashing;
-  expect(progress.at(-1)?.stages['front-end']).toBe('waiting');
-  worker.ready();
-  expect(progress.at(-1)?.stages['front-end']).toBe('running');
-  worker.answer(2, 'b');
-  expect(irMarker(await next)).toBe('b');
 });
 
 test('a request aborted while the compiler loads is never compiled', async () => {

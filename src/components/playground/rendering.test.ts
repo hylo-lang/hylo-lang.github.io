@@ -1,5 +1,6 @@
+import type { Diagnostic } from '@hylo-lang/hylo-wasm';
 import { expect, test } from 'vitest';
-import { describeFailure, filterIRFunctions, splitLocations } from './rendering';
+import { describeFailure, filterIRFunctions, renderedParts } from './rendering';
 
 // Function headers as the compiler prints them.
 const ir = `fun main(set %p0: Int32) {
@@ -46,24 +47,28 @@ test('describeFailure says which stage did not finish within the time limit', ()
   );
 });
 
-test('splitLocations finds the locations a rendered diagnostic names, keeping all its text', () => {
-  const rendered =
-    "hylo:///main.hylo:4.11-15: error: undefined symbol 'nope'\n  let y = nope\n          ~~~~\n" +
-    'hylo:///lib/point.hylo:2.3-5.1: note: declared here';
-  const parts = splitLocations(rendered);
-  expect(parts.map((p) => (typeof p === 'string' ? p : p.text)).join('')).toBe(rendered);
-  expect(parts.filter((p) => typeof p !== 'string')).toEqual([
-    {
-      text: 'hylo:///main.hylo:4.11-15',
-      location: { file: '/main.hylo', site: { line: 4, column: 11, endLine: 4, endColumn: 15 } },
-    },
-    {
-      text: 'hylo:///lib/point.hylo:2.3-5.1',
-      location: { file: '/lib/point.hylo', site: { line: 2, column: 3, endLine: 5, endColumn: 1 } },
-    },
+test('renderedParts splits a diagnostic and its notes at their locations, keeping all the text', () => {
+  const at = { line: 1, column: 1, endLine: 1, endColumn: 1 };
+  const note: Diagnostic = {
+    ...at,
+    level: 'note',
+    message: 'declared here',
+    file: 'lib/point.hylo',
+    rendered: 'lib/point.hylo:2.3-5.1: note: declared here\n  type P {\n  ~~~~~~~~\n',
+    notes: [],
+  };
+  const error: Diagnostic = {
+    ...at,
+    level: 'error',
+    message: "undefined symbol 'nope'",
+    file: 'main.hylo',
+    rendered: `main.hylo:4.11-15: error: undefined symbol 'nope'\n  let y = nope\n          ~~~~\n${note.rendered}`,
+    notes: [note],
+  };
+  const parts = renderedParts(error);
+  expect(parts.map((p) => p.location + p.rest).join('')).toBe(error.rendered);
+  expect(parts.map((p) => [p.diagnostic, p.location])).toEqual([
+    [error, 'main.hylo:4.11-15'],
+    [note, 'lib/point.hylo:2.3-5.1'],
   ]);
-});
-
-test('splitLocations leaves text naming no location whole', () => {
-  expect(splitLocations('error: something went wrong')).toEqual(['error: something went wrong']);
 });

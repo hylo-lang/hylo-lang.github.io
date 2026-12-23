@@ -1,16 +1,16 @@
 /**
- * A page's compiler: one compiler worker (`@hylo-lang/hylo-wasm/compiler-worker`) and one program
- * worker (`@hylo-lang/hylo-wasm/program-worker`), shared by every playground on the page, and each
- * created only when first needed, since loading the compiler means downloading it whole.
- * `page-compiler.ts` holds the page's.
+ * A page's compiler: one compiler worker (`compiler-worker.ts`) and one program worker
+ * (`program-worker.ts`), shared by every playground on the page, and each created only when first
+ * needed, since loading the compiler means downloading it whole. `page-compiler.ts` holds the
+ * page's.
  *
  * Requests are served one at a time, so that one taking too long can be told apart from those
  * waiting behind it, and wait in the page until the compiler is ready, so that one dropped
  * meanwhile is never compiled. The compiler worker compiles a request and hands its executable
  * over to the program worker, which runs it; a program that runs too long, or whose result is no longer
  * wanted, is stopped by terminating the program worker, which costs nothing, while the compiler
- * stays loaded. Each stage of a request (see `stages.ts`) is reported as it ends, with what it
- * produced, so that a program that never returns still has its compilation shown.
+ * stays loaded. What compiling produced is reported before the program runs, so that a program that
+ * never returns still has its compilation shown.
  *
  * A compilation that takes too long terminates the compiler worker, and so does a compiler worker
  * that stops unexpectedly; the request is answered with what happened, and the next starts a new
@@ -27,16 +27,15 @@
  * - callers supersede their requests by aborting them (`AbortSignal`), rather than by checking
  *   for themselves which answer is the latest.
  */
+import type { Execution, Request } from '@hylo-lang/hylo-wasm';
+import { countErrors } from './diagnostics';
 import type {
-  CompileRequest,
   Compilation,
   CompilerWorkerMessage,
   CompilerWorkerRequest,
-  Execution,
   ProgramWorkerRequest,
   ProgramWorkerResult,
-} from '@hylo-lang/hylo-wasm/protocol';
-import { countErrors } from './diagnostics';
+} from './protocol';
 import { DEFAULT_TIME_LIMIT } from './settings';
 import {
   plannedStages,
@@ -71,13 +70,10 @@ export interface Result {
 export type CompilerStatus =
   /** There is no compiler worker: none was needed yet, or the last one was terminated. */
   | { kind: 'idle' }
-  /**
-   * The compiler is downloading (`loaded` of `total` bytes, `total` being 0 when unknown), or
-   * compiling its standard library once downloaded, or being replaced after it became unusable.
-   */
-  | { kind: 'loading'; loaded: number; total: number }
-  /** The compiler is ready, its standard library compiled in `standardLibraryMilliseconds`. */
-  | { kind: 'ready'; standardLibraryMilliseconds: number }
+  /** The compiler is loading, and `loaded` bytes of it are downloaded. */
+  | { kind: 'loading'; loaded: number }
+  /** The compiler is ready. */
+  | { kind: 'ready' }
   /** The compiler failed to load, for the reason `error` gives; the next request tries again. */
   | { kind: 'failed'; error: string };
 
@@ -90,21 +86,21 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Called with the request's progress whenever it changes, until it is settled. */
   onProgress?: (progress: Result) => void;
-  /** How long each stage may take once the compiler is ready, in seconds. */
+  /** How long compiling and running may each take once the compiler is ready, in seconds. */
   timeLimit?: number;
 }
 
 /** The functions creating the workers a compiler uses. */
 export interface WorkerFactories {
-  /** Creates a worker running `@hylo-lang/hylo-wasm/compiler-worker`. */
+  /** Creates a worker running `compiler-worker.ts`. */
   createCompilerWorker: () => Worker;
-  /** Creates a worker running `@hylo-lang/hylo-wasm/program-worker`. */
+  /** Creates a worker running `program-worker.ts`. */
   createProgramWorker: () => Worker;
 }
 
 /**
  * How long loading may go without progress: without a byte downloaded, or once downloaded,
- * without the standard library compiled.
+ * without the compiler being ready.
  */
 const LOADING_STALL_MILLISECONDS = 60_000;
 
@@ -112,13 +108,13 @@ const LOADING_STALL_MILLISECONDS = 60_000;
 interface PendingRequest {
   /** The id the workers' messages about it carry. */
   id: number;
-  request: CompileRequest;
+  request: Request;
   /** Settles the request with `result`, or `null` if it was aborted; only the first call counts. */
   settle: (result: Result | null) => void;
   /** Whether the request is settled, after which nothing more of it reaches the caller. */
   settled: boolean;
   onProgress?: (progress: Result) => void;
-  /** How long each stage may take once the compiler is ready, in seconds. */
+  /** How long compiling and running may each take once the compiler is ready, in seconds. */
   timeLimit: number;
   /** The stages serving it takes. */
   plannedStages: Stage[];
@@ -202,7 +198,7 @@ export class Compiler {
    * finish, being short, but what it produces is ignored.
    */
   compileAndRun(
-    request: CompileRequest,
+    request: Request,
     { signal, onProgress, timeLimit = DEFAULT_TIME_LIMIT }: RequestOptions = {},
   ): Promise<Result | null> {
     return new Promise((resolve) => {
@@ -256,8 +252,7 @@ export class Compiler {
     if (this.#status.kind !== 'ready') return;
     const pending = this.#waiting.shift()!;
     this.#served = pending;
-    // The program, if any, is run by the program worker.
-    const message: CompilerWorkerRequest = { id: pending.id, request: pending.request, run: false };
+    const message: CompilerWorkerRequest = { id: pending.id, request: pending.request };
     worker.postMessage(message);
     this.#restartStageTimer();
     this.#reportProgress(pending);
@@ -278,7 +273,7 @@ export class Compiler {
   }
 
   /**
-   * Starts, or starts again, the time limit of the current stage of the request served: once
+   * Starts the time limit of what the request served is doing, compiling or running: once
    * reached, the worker serving it is terminated, and the request answered with `timedOut`.
    */
   #restartStageTimer(): void {
@@ -348,7 +343,7 @@ export class Compiler {
       );
     };
     this.#compilerWorker = worker;
-    this.#markLoading(0, 0);
+    this.#markLoading(0);
     return worker;
   }
 
@@ -376,36 +371,21 @@ export class Compiler {
   #receiveFromCompiler(message: CompilerWorkerMessage): void {
     switch (message.type) {
       case 'progress':
-        this.#markLoading(message.loaded, message.total);
+        this.#markLoading(message.loaded);
         break;
       case 'ready':
         clearTimeout(this.#loadingStallTimer);
-        this.#setStatus({
-          kind: 'ready',
-          standardLibraryMilliseconds: message.standardLibraryMilliseconds,
-        });
+        this.#setStatus({ kind: 'ready' });
         this.#serveNext();
         break;
       case 'failed':
         // The worker does not load the compiler again; a new worker will.
         this.#failLoading(message.error);
         break;
-      case 'stage': {
-        const pending = this.#served;
-        if (pending === null || message.id !== pending.id) break;
-        pending.lastStageDone = message.stage;
-        pending.compilation = message.compilation;
-        this.#restartStageTimer();
-        this.#reportProgress(pending);
-        break;
-      }
       case 'result': {
         const pending = this.#served;
         if (pending === null || message.id !== pending.id) break;
         const { compilation, executable } = message;
-        // The worker is replacing its compiler, and says `ready` once it has: the next request
-        // begins then, and the time it takes does not count against it.
-        if (compilation.compilerUnusable) this.#markLoading(0, 0);
         const runnable =
           executable !== undefined && compilation.error === undefined && !pending.settled;
         if (runnable && pending.plannedStages.includes('run')) {
@@ -429,7 +409,7 @@ export class Compiler {
   /**
    * Runs `executable`, which compiling `pending` produced as `compilation`, in the program worker.
    */
-  #run(pending: PendingRequest, compilation: Compilation, executable: Uint8Array): void {
+  #run(pending: PendingRequest, compilation: Compilation, executable: Uint8Array<ArrayBuffer>): void {
     pending.lastStageDone = 'back-end';
     pending.compilation = compilation;
     this.#restartStageTimer();
@@ -463,9 +443,9 @@ export class Compiler {
     });
   }
 
-  /** Records that the compiler is loading, having loaded `loaded` of `total` bytes. */
-  #markLoading(loaded: number, total: number): void {
-    this.#setStatus({ kind: 'loading', loaded, total });
+  /** Records that the compiler is loading, `loaded` bytes of it being downloaded. */
+  #markLoading(loaded: number): void {
+    this.#setStatus({ kind: 'loading', loaded });
     clearTimeout(this.#stageTimer);
     this.#restartLoadingStallTimer();
   }

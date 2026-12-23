@@ -8,14 +8,14 @@ import {
   type Stage,
 } from './stages';
 
-const source = 'public fun main() {}';
+const files = { 'main.hylo': 'public fun main() {}' };
 const ALL: Stage[] = ['front-end', 'back-end', 'run'];
 
 test('plannedStages follows what the request asks for', () => {
-  expect(plannedStages({ source })).toEqual(ALL);
-  expect(plannedStages({ source, emit: ['ir'] })).toEqual(['front-end']);
-  expect(plannedStages({ source, emit: ['ir', 'llvm'] })).toEqual(['front-end', 'back-end']);
-  expect(plannedStages({ source, emit: ['ir', 'executable'], stopAfter: 'lowering' })).toEqual([
+  expect(plannedStages({ files })).toEqual(ALL);
+  expect(plannedStages({ files, emit: ['ir'] })).toEqual(['front-end']);
+  expect(plannedStages({ files, emit: ['ir', 'llvm'] })).toEqual(['front-end', 'back-end']);
+  expect(plannedStages({ files, emit: ['ir', 'executable'], stopAfter: 'typing' })).toEqual([
     'front-end',
   ]);
 });

@@ -1,7 +1,15 @@
 /**
- * The names of a program's files, as snippets (`src/plugins/playground-source.ts`) and the
+ * A program's files and their names, as snippets (`src/plugins/playground-source.ts`) and the
  * full-screen playground give them, and links to it carry them (`share.ts`).
  */
+
+/** A source file of a program. */
+export interface SourceFile {
+  /** The file's name, such as `main.hylo` or `geometry/point.hylo`. */
+  name: string;
+  /** The file's contents. */
+  contents: string;
+}
 
 /**
  * The file names a program's files may have: `.hylo` files, in directories or not, whose names

@@ -27,8 +27,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@hylo-lang/hylo-wasm':
-        specifier: ^0.0.10
-        version: 0.0.10
+        specifier: https://github.com/tothambrus11/hylo-new/releases/download/hylo-wasm-v0.0.11/hylo-lang-hylo-wasm-0.0.11.tgz
+        version: https://github.com/tothambrus11/hylo-new/releases/download/hylo-wasm-v0.0.11/hylo-lang-hylo-wasm-0.0.11.tgz
       '@hylo-lang/ir-core':
         specifier: https://github.com/hylo-lang/ir-language-server/releases/download/v0.0.2/hylo-lang-ir-core-0.0.2.tgz
         version: https://github.com/hylo-lang/ir-language-server/releases/download/v0.0.2/hylo-lang-ir-core-0.0.2.tgz
@@ -533,8 +533,9 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
 
-  '@hylo-lang/hylo-wasm@0.0.10':
-    resolution: {integrity: sha512-E1IlZVBdipwz/zTFDWu5gJHCK1CiBnHcOx+jG+rGzIpPlEWqqho1h7DcHg0uZr8dktIglJ36K1JK8Viz6OL0Bg==}
+  '@hylo-lang/hylo-wasm@https://github.com/tothambrus11/hylo-new/releases/download/hylo-wasm-v0.0.11/hylo-lang-hylo-wasm-0.0.11.tgz':
+    resolution: {integrity: sha512-bftzozDeqxybGGi+LI3exkE6BFI/BVY8JxqkEfuHDfHx0mc6gboCS5uVlJXWOuflk+bxM58cvz+HHGedIWvVAA==, tarball: https://github.com/tothambrus11/hylo-new/releases/download/hylo-wasm-v0.0.11/hylo-lang-hylo-wasm-0.0.11.tgz}
+    version: 0.0.11
 
   '@hylo-lang/ir-core@https://github.com/hylo-lang/ir-language-server/releases/download/v0.0.2/hylo-lang-ir-core-0.0.2.tgz':
     resolution: {integrity: sha512-xridCpUcMiy8Ht794r4tvPu3qxVFuqhiUHQcNLpyW4aoR33+eh/VbF1e+v188RKMxEuCiGgYG3hQj2ILbfjFCw==, tarball: https://github.com/hylo-lang/ir-language-server/releases/download/v0.0.2/hylo-lang-ir-core-0.0.2.tgz}
@@ -2970,7 +2971,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
 
-  '@hylo-lang/hylo-wasm@0.0.10':
+  '@hylo-lang/hylo-wasm@https://github.com/tothambrus11/hylo-new/releases/download/hylo-wasm-v0.0.11/hylo-lang-hylo-wasm-0.0.11.tgz':
     dependencies:
       '@bjorn3/browser_wasi_shim': 0.4.2
 
